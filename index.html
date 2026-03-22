@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>顧問料シミュレーター</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: #f4f6f9;
+      color: #2d3748;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header .office-name {
+      font-size: 13px;
+      color: #718096;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #1a365d;
+      letter-spacing: 0.03em;
+    }
+
+    header .subtitle {
+      font-size: 13px;
+      color: #718096;
+      margin-top: 6px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 28px 32px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #2b6cb0;
+      border-left: 4px solid #2b6cb0;
+      padding-left: 10px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #2d3748;
+      background: #fff;
+      transition: border-color 0.2s;
+      appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a5568' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #2b6cb0;
+      box-shadow: 0 0 0 3px rgba(43,108,176,0.12);
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .checkbox-item:hover {
+      border-color: #2b6cb0;
+      background: #ebf8ff;
+    }
+
+    .checkbox-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #2b6cb0;
+      cursor: pointer;
+    }
+
+    .checkbox-item .option-label {
+      flex: 1;
+    }
+
+    .checkbox-item .option-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #2d3748;
+    }
+
+    .checkbox-item .option-desc {
+      font-size: 12px;
+      color: #718096;
+      margin-top: 2px;
+    }
+
+    .checkbox-item .option-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: #2b6cb0;
+      white-space: nowrap;
+    }
+
+    /* Result */
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .result-table tr {
+      border-bottom: 1px solid #edf2f7;
+    }
+
+    .result-table tr:last-child {
+      border-bottom: none;
+    }
+
+    .result-table td {
+      padding: 10px 4px;
+      font-size: 14px;
+    }
+
+    .result-table td:last-child {
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .result-table .subtotal td {
+      color: #4a5568;
+    }
+
+    .result-table .tax-row td {
+      color: #718096;
+      font-size: 13px;
+    }
+
+    .result-table .total-monthly td {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a365d;
+      padding-top: 14px;
+      border-top: 2px solid #2b6cb0;
+    }
+
+    .result-table .total-annual td {
+      font-size: 20px;
+      font-weight: 800;
+      color: #2b6cb0;
+      padding-top: 10px;
+      padding-bottom: 4px;
+    }
+
+    .result-table .total-annual td:last-child {
+      font-size: 24px;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #a0aec0;
+      font-size: 14px;
+      padding: 16px 0;
+    }
+
+    .btn-pdf {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      background: #2b6cb0;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-pdf:hover {
+      background: #2c5282;
+    }
+
+    .btn-pdf:active {
+      transform: scale(0.98);
+    }
+
+    .btn-pdf:disabled {
+      background: #a0aec0;
+      cursor: not-allowed;
+    }
+
+    /* Fee reference table */
+    .fee-table-wrap {
+      overflow-x: auto;
+    }
+
+    .fee-ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .fee-ref-table th {
+      background: #ebf8ff;
+      color: #2b6cb0;
+      font-weight: 700;
+      padding: 8px 12px;
+      text-align: left;
+      border: 1px solid #bee3f8;
+    }
+
+    .fee-ref-table td {
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+      color: #4a5568;
+    }
+
+    .fee-ref-table tr:nth-child(even) td {
+      background: #f7fafc;
+    }
+
+    /* PDF output styles */
+    #pdf-target {
+      background: #fff;
+    }
+
+    .pdf-header {
+      display: none;
+    }
+
+    /* Print / PDF */
+    @media print {
+      body { background: #fff; padding: 0; }
+      .btn-pdf, .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="office-name">○○税理士事務所</div>
+      <h1>顧問料シミュレーター</h1>
+      <div class="subtitle">年間売上規模とオプションを選択すると、月額・年額の概算料金をご確認いただけます</div>
+    </header>
+
+    <!-- 入力フォーム -->
+    <div class="card no-print">
+      <h2>条件を入力してください</h2>
+
+      <div class="form-group">
+        <label for="company-name">会社名・お名前</label>
+        <input type="text" id="company-name" placeholder="例：株式会社サンプル" />
+      </div>
+
+      <div class="form-group">
+        <label for="sales-range">年間売上規模</label>
+        <select id="sales-range">
+          <option value="">選択してください</option>
+          <option value="15000">1,000万円未満</option>
+          <option value="20000">1,000万円〜3,000万円未満</option>
+          <option value="25000">3,000万円〜5,000万円未満</option>
+          <option value="30000">5,000万円〜1億円未満</option>
+          <option value="40000">1億円〜3億円未満</option>
+          <option value="55000">3億円以上</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>オプションサービス（任意・複数選択可）</label>
+        <div class="checkbox-group">
+          <label class="checkbox-item">
+            <input type="checkbox" id="opt-bookkeeping" value="10000" />
+            <span class="option-label">
+              <span class="option-name">記帳代行</span>
+              <span class="option-desc">月次仕訳入力・帳簿作成の代行</span>
+            </span>
+            <span class="option-price">+¥10,000/月</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="opt-taxreturn" value="4167" />
+            <span class="option-label">
+              <span class="option-name">確定申告・決算申告</span>
+              <span class="option-desc">年1回の申告書作成（年額¥50,000）</span>
+            </span>
+            <span class="option-price">+¥4,167/月</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 料金表参照（折りたたみ） -->
+    <div class="card no-print">
+      <h2>料金表（参考）</h2>
+      <div class="fee-table-wrap">
+        <table class="fee-ref-table">
+          <thead>
+            <tr>
+              <th>年間売上規模</th>
+              <th>月額顧問料（税抜）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1,000万円未満</td><td>¥15,000</td></tr>
+            <tr><td>1,000万円〜3,000万円未満</td><td>¥20,000</td></tr>
+            <tr><td>3,000万円〜5,000万円未満</td><td>¥25,000</td></tr>
+            <tr><td>5,000万円〜1億円未満</td><td>¥30,000</td></tr>
+            <tr><td>1億円〜3億円未満</td><td>¥40,000</td></tr>
+            <tr><td>3億円以上</td><td>¥55,000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 見積結果 -->
+    <div class="card" id="pdf-target">
+      <div class="pdf-header" id="pdf-header-content">
+        <p style="font-size:11px;color:#718096;margin-bottom:4px;">○○税理士事務所</p>
+        <p style="font-size:20px;font-weight:800;color:#1a365d;margin-bottom:16px;">顧問料お見積書</p>
+      </div>
+      <h2>お見積り結果</h2>
+
+      <div id="result-area">
+        <p class="empty-msg">売上規模を選択すると、料金が表示されます</p>
+      </div>
+
+      <p id="pdf-note" style="display:none;font-size:11px;color:#a0aec0;margin-top:16px;text-align:right;">
+        ※ 本見積もりは概算です。詳細はお問い合わせください。<br>
+        発行日：<span id="issue-date"></span>
+      </p>
+    </div>
+
+    <!-- PDF出力ボタン -->
+    <button class="btn-pdf no-print" id="btn-download" disabled onclick="downloadPDF()">
+      PDFとして保存
+    </button>
+  </div>
+
+  <script>
+    const salesSelect = document.getElementById('sales-range');
+    const companyInput = document.getElementById('company-name');
+    const optBookkeeping = document.getElementById('opt-bookkeeping');
+    const optTaxReturn = document.getElementById('opt-taxreturn');
+    const resultArea = document.getElementById('result-area');
+    const btnDownload = document.getElementById('btn-download');
+    const pdfNote = document.getElementById('pdf-note');
+
+    const salesLabels = {
+      '15000': '1,000万円未満',
+      '20000': '1,000万円〜3,000万円未満',
+      '25000': '3,000万円〜5,000万円未満',
+      '30000': '5,000万円〜1億円未満',
+      '40000': '1億円〜3億円未満',
+      '55000': '3億円以上'
+    };
+
+    function fmt(n) {
+      return '¥' + n.toLocaleString('ja-JP');
+    }
+
+    function calculate() {
+      const salesVal = parseInt(salesSelect.value, 10);
+      if (!salesVal) {
+        resultArea.innerHTML = '<p class="empty-msg">売上規模を選択すると、料金が表示されます</p>';
+        btnDownload.disabled = true;
+        pdfNote.style.display = 'none';
+        return;
+      }
+
+      const base = salesVal;
+      const optBook = optBookkeeping.checked ? parseInt(optBookkeeping.value, 10) : 0;
+      const optTax = optTaxReturn.checked ? parseInt(optTaxReturn.value, 10) : 0;
+      const optTotal = optBook + optTax;
+      const subtotal = base + optTotal;
+      const tax = Math.floor(subtotal * 0.1);
+      const monthlyTotal = subtotal + tax;
+      const annualTotal = monthlyTotal * 12;
+
+      const company = companyInput.value.trim();
+
+      let optRows = '';
+      if (optBook) {
+        optRows += `<tr class="subtotal"><td style="padding-left:16px;color:#718096;">記帳代行</td><td>${fmt(optBook)}</td></tr>`;
+      }
+      if (optTax) {
+        optRows += `<tr class="subtotal"><td style="padding-left:16px;color:#718096;">確定申告・決算申告（月換算）</td><td>${fmt(optTax)}</td></tr>`;
+      }
+
+      resultArea.innerHTML = `
+        ${company ? `<p style="font-size:14px;color:#4a5568;margin-bottom:16px;">お客様名：<strong>${escHtml(company)}</strong></p>` : ''}
+        <p style="font-size:13px;color:#718096;margin-bottom:12px;">年間売上規模：<strong>${salesLabels[salesSelect.value]}</strong></p>
+        <table class="result-table">
+          <tr class="subtotal">
+            <td>基本顧問料（月額・税抜）</td>
+            <td>${fmt(base)}</td>
+          </tr>
+          ${optRows}
+          ${optTotal > 0 ? `<tr class="subtotal"><td style="font-weight:700;">オプション合計（月額・税抜）</td><td>${fmt(optTotal)}</td></tr>` : ''}
+          <tr class="subtotal">
+            <td style="font-weight:700;">月額小計（税抜）</td>
+            <td>${fmt(subtotal)}</td>
+          </tr>
+          <tr class="tax-row">
+            <td>消費税（10%）</td>
+            <td>${fmt(tax)}</td>
+          </tr>
+          <tr class="total-monthly">
+            <td>月額合計（税込）</td>
+            <td>${fmt(monthlyTotal)}</td>
+          </tr>
+          <tr class="total-annual">
+            <td>年額合計（税込）</td>
+            <td>${fmt(annualTotal)}</td>
+          </tr>
+        </table>
+      `;
+
+      document.getElementById('issue-date').textContent = new Date().toLocaleDateString('ja-JP');
+      pdfNote.style.display = 'block';
+      btnDownload.disabled = false;
+    }
+
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function downloadPDF() {
+      const pdfHeader = document.getElementById('pdf-header-content');
+      pdfHeader.style.display = 'block';
+
+      const target = document.getElementById('pdf-target');
+      const company = companyInput.value.trim() || '見積もり';
+      const filename = `顧問料見積_${company}_${new Date().toISOString().slice(0,10)}.pdf`;
+
+      const opt = {
+        margin: [12, 12, 12, 12],
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(target).save().then(() => {
+        pdfHeader.style.display = 'none';
+      });
+    }
+
+    salesSelect.addEventListener('change', calculate);
+    companyInput.addEventListener('input', calculate);
+    optBookkeeping.addEventListener('change', calculate);
+    optTaxReturn.addEventListener('change', calculate);
+  </script>
+</body>
+</html>
